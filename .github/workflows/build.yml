@@ -16,16 +16,23 @@ jobs:
       - name: Install archiso tools
         run: |
           pacman-key --init
-          pacman -Syu --noconfirm archiso
+          pacman -Syu --noconfirm archiso findutils
 
       - name: Prepare LT Linux profile
         run: |
           cp -r /usr/share/archiso/configs/releng/ ./profile
-          cat packages.x86_64 >> ./profile/packages.x86_64
+          PKG_FILE=$(find . -maxdepth 3 -name "packages.x86_64" | head -n 1)
+          if [ -n "$PKG_FILE" ]; then
+            cat "$PKG_FILE" >> ./profile/packages.x86_64
+          else
+            printf "xorg-server\nxorg-xinit\nxfce4\nxfce4-goodies\nplank\npapirus-icon-theme\nlightdm\nlightdm-gtk-greeter\nnetworkmanager\nplymouth\nzenity\nimagemagick\nwmctrl\nfirefox\nfastfetch\ncmatrix\nvlc\nhtop\nttf-dejavu\nparted\ndosfstools\ne2fsprogs\nrsync\n" >> ./profile/packages.x86_64
+          fi
           mkdir -p ./profile/airootfs/usr/share/backgrounds/ltlinux
-          cp wallpaper.png ./profile/airootfs/usr/share/backgrounds/ltlinux/wallpaper.png
+          WALL_FILE=$(find . -maxdepth 3 -iname "wallpaper.*" | head -n 1)
+          [ -n "$WALL_FILE" ] && cp "$WALL_FILE" ./profile/airootfs/usr/share/backgrounds/ltlinux/wallpaper.png
           sed -i 's/quiet/quiet splash loglevel=3/' ./profile/efiboot/loader/entries/*.conf ./profile/syslinux/*.cfg 2>/dev/null || true
-          cp customize.sh ./profile/airootfs/root/customize_airootfs.sh
+          CUST_FILE=$(find . -maxdepth 3 -name "customize.sh" | head -n 1)
+          cp "$CUST_FILE" ./profile/airootfs/root/customize_airootfs.sh
           chmod +x ./profile/airootfs/root/customize_airootfs.sh
 
       - name: Build ISO
@@ -38,3 +45,4 @@ jobs:
         with:
           name: LT-Linux-ISO
           path: out/*.iso
+
